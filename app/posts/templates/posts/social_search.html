@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Пошук{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">{% endblock %}
+{% block content %}
+<section class="social-page search-page">
+  <div class="social-page-heading"><div><span class="eyebrow">Знайомства та контент</span><h1>Пошук</h1><p>Знаходьте користувачів і відкривайте цікаві публікації.</p></div></div>
+  <form method="GET" class="social-search-form">
+    <span class="search-symbol">⌕</span>
+    <input class="form-control" type="search" name="q" value="{{ term }}" placeholder="Ім'я користувача або текст публікації" aria-label="Пошуковий запит">
+    <button class="btn btn-primary" type="submit">Знайти</button>
+  </form>
+  {% if term %}<p class="search-caption">Результати пошуку за запитом: <strong>{{ term }}</strong></p>{% endif %}
+  <section class="social-section">
+    <div class="section-title-row"><div><h2>Користувачі</h2><p>Люди, яких можна знайти в застосунку</p></div><span class="result-count">{{ users|length }}</span></div>
+    <div class="social-user-grid">
+      {% for member in users %}
+      <article class="social-user-card">
+        <div class="user-avatar">{{ member.username[:1]|upper }}</div>
+        <div class="user-card-info"><a class="user-name" href="{{ url_for('users.public_profile', username=member.username) }}">{{ member.username }}</a><span class="user-subtitle">Профіль користувача</span></div>
+        {% if member.id != current_user.id %}
+        <form method="POST" action="{{ url_for('posts.toggle_follow', user_id=member.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm {% if member.id in followed_user_ids %}btn-outline-secondary{% else %}btn-outline-primary{% endif %} follow-button" type="submit">{% if member.id in followed_user_ids %}Відписатися{% else %}Підписатися{% endif %}</button>
+        </form>
+        {% else %}<span class="you-label">Це ви</span>{% endif %}
+      </article>
+      {% else %}<div class="social-empty"><div class="empty-icon">⌕</div><h3>Користувачів не знайдено</h3><p>Спробуйте змінити пошуковий запит.</p></div>{% endfor %}
+    </div>
+    {% if users_pagination.pages > 1 %}<nav class="pagination-wrap" aria-label="Сторінки користувачів">{% for page in users_pagination.iter_pages() %}{% if page %}<a class="page-link-custom {% if page == users_pagination.page %}active{% endif %}" href="{{ url_for('posts.social_search', q=term, page=page) }}">{{ page }}</a>{% else %}<span class="page-gap">…</span>{% endif %}{% endfor %}</nav>{% endif %}
+  </section>
+  <section class="social-section">
+    <div class="section-title-row"><div><h2>Публікації</h2><p>Матеріали від спільноти</p></div><span class="result-count">{{ posts|length }}</span></div>
+    <div class="search-post-list">
+      {% for post in posts %}
+      <article class="search-post-card">
+        <div class="post-card-top"><span class="post-category">{{ post.category.value }}</span><span class="post-meta">{{ post.posted.strftime('%d.%m.%Y') }}</span></div>
+        <h3><a href="{{ url_for('posts.detail_post', post_id=post.id) }}">{{ post.title }}</a></h3>
+        <p>{{ post.content[:220] }}{% if post.content|length > 220 %}…{% endif %}</p>
+        <div class="search-post-footer"><span>Автор: {% if post.user %}<a href="{{ url_for('users.public_profile', username=post.user.username) }}">{{ post.user.username }}</a>{% else %}Невідомий{% endif %}</span><span>♥ {{ post.likes|length }} · Коментарі: {{ post.comments|length }}</span><a href="{{ url_for('posts.detail_post', post_id=post.id) }}">Читати →</a></div>
+      </article>
+      {% else %}<div class="social-empty"><h3>Публікацій не знайдено</h3><p>Спробуйте інше слово або фразу.</p></div>{% endfor %}
+    </div>
+    {% if posts_pagination.pages > 1 %}<nav class="pagination-wrap" aria-label="Сторінки публікацій">{% for page in posts_pagination.iter_pages() %}{% if page %}<a class="page-link-custom {% if page == posts_pagination.page %}active{% endif %}" href="{{ url_for('posts.social_search', q=term, page=page) }}">{{ page }}</a>{% else %}<span class="page-gap">…</span>{% endif %}{% endfor %}</nav>{% endif %}
+  </section>
+</section>
+{% endblock %}

@@ -2,22 +2,32 @@
 {% block title %}{{ post.title }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">{% endblock %}
 {% block content %}
+<div class="post-detail-wrap">
 <article class="post-detail">
-    <a href="{{ url_for('posts.all_posts') }}" class="back-link">← Усі пости</a>
-    <span class="post-category">{{ category_names[post.category.value] }}</span>
+    <a href="{{ url_for('posts.all_posts') }}" class="back-link">← Усі публікації</a>
+    <div class="post-detail-heading"><span class="post-category">{{ category_names[post.category.value] }}</span><span class="post-meta">{{ post.posted.strftime('%d.%m.%Y · %H:%M') }}</span></div>
     <h1>{{ post.title }}</h1>
-    <div class="post-meta">{{ post.posted.strftime('%d.%m.%Y %H:%M') }} · Автор: {{ post.user.username if post.user else 'Не призначено' }}</div>
+    <div class="detail-author-row"><div class="user-avatar">{% if post.user %}{{ post.user.username[:1]|upper }}{% else %}?{% endif %}</div><div><span class="author-label">Автор публікації</span><strong>{% if post.user %}<a href="{{ url_for('users.public_profile', username=post.user.username) }}">{{ post.user.username }}</a>{% else %}Не призначено{% endif %}</strong></div></div>
     <div class="post-full-content">{{ post.content }}</div>
-    <p><strong>Теги:</strong>
-        {% for tag in post.tags %}
-            <span class="post-tag">{{ tag.name }}</span>
-        {% else %}
-            <span>Немає тегів</span>
-        {% endfor %}
-    </p>
-    <div class="post-actions">
-        <a class="btn btn-primary" href="{{ url_for('posts.update_post', post_id=post.id) }}">Edit</a>
-        <a class="btn btn-outline-danger" href="{{ url_for('posts.delete_post', post_id=post.id) }}">Delete</a>
+    <div class="post-tags-row"><strong>Теги</strong><div>{% for tag in post.tags %}<span class="post-tag">#{{ tag.name }}</span>{% else %}<span class="muted-inline">Тегів поки немає</span>{% endfor %}</div></div>
+    <div class="post-engagement">
+      <div class="engagement-count"><span class="heart-icon">♥</span><strong>{{ post.likes|length }}</strong><span>вподобань</span></div>
+      {% if current_user.is_authenticated %}
+      <form method="POST" action="{{ url_for('posts.toggle_like', post_id=post.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="like-button" type="submit">♥ Подобається / Не подобається</button></form>
+      {% endif %}
     </div>
+    {% if current_user.is_authenticated and post.user_id == current_user.id %}<div class="post-actions"><a class="btn btn-primary" href="{{ url_for('posts.update_post', post_id=post.id) }}">Редагувати</a><a class="btn btn-outline-danger" href="{{ url_for('posts.delete_post', post_id=post.id) }}">Видалити</a></div>{% endif %}
+    <section class="comments-section">
+      <div class="comments-heading"><h2>Коментарі</h2><span class="result-count">{{ post.comments|length }}</span></div>
+      {% if current_user.is_authenticated %}
+      <form method="POST" action="{{ url_for('posts.add_comment', post_id=post.id) }}" class="comment-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><textarea class="form-control" name="content" rows="3" maxlength="1000" placeholder="Поділіться своєю думкою..." required></textarea><div class="comment-form-bottom"><small>До 1000 символів</small><button class="btn btn-primary" type="submit">Додати коментар</button></div></form>
+      {% else %}<p class="login-hint"><a href="{{ url_for('users.login') }}">Увійдіть</a>, щоб залишити коментар або вподобання.</p>{% endif %}
+      <div class="comments-list">
+      {% for comment in post.comments|sort(attribute='created_at') %}
+      <article class="comment-card"><div class="comment-avatar">{{ comment.user.username[:1]|upper }}</div><div class="comment-content"><div class="comment-meta"><strong><a href="{{ url_for('users.public_profile', username=comment.user.username) }}">{{ comment.user.username }}</a></strong><small>{{ comment.created_at.strftime('%d.%m.%Y · %H:%M') }}</small></div><p>{{ comment.content }}</p>{% if current_user.is_authenticated and (comment.user_id == current_user.id or post.user_id == current_user.id) %}<form method="POST" action="{{ url_for('posts.delete_comment', comment_id=comment.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="delete-comment" type="submit">Видалити</button></form>{% endif %}</div></article>
+      {% else %}<div class="comments-empty">Поки що немає коментарів. Будьте першим, хто висловить думку!</div>{% endfor %}
+      </div>
+    </section>
 </article>
+</div>
 {% endblock %}

@@ -1,12 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Усі пости{% endblock %}
+{% block title %}Усі публікації{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">{% endblock %}
 {% block content %}
 <section class="posts-page">
     <div class="posts-heading">
-        <div><p class="eyebrow">Публікації</p><h1>Усі пости</h1><p>Статті, новини та технологічні нотатки.</p></div>
-        <a class="btn btn-primary" href="{{ url_for('posts.create_post') }}">Add Post</a>
+        <div><p class="eyebrow">Публікації</p><h1>Усі публікації</h1><p>Статті, новини та технологічні нотатки.</p></div>
+        <a class="btn btn-primary" href="{{ url_for('posts.create_post') }}">Створити пост</a>
     </div>
+    <form method="GET" class="d-flex gap-2 mb-4">
+      <input class="form-control" type="search" name="q" value="{{ term }}" placeholder="Пошук публікацій">
+      <button class="btn btn-outline-primary">Шукати</button>
+    </form>
     <div class="posts-grid">
         {% for post in posts %}
         <article class="post-card">
@@ -14,14 +18,16 @@
             <div class="post-card-body">
                 <span class="post-category">{{ category_names[post.category.value] }}</span>
                 <h2>{{ post.title }}</h2>
-                <p>{{ post.content[:100] }}{% if post.content|length > 100 %}…{% endif %}</p>
-                <div class="post-meta">{{ post.posted.strftime('%d.%m.%Y %H:%M') }} · {{ post.user.username if post.user else 'Не призначено' }}</div>
-                <a class="btn btn-outline-primary mt-3" href="{{ url_for('posts.detail_post', post_id=post.id) }}">Переглянути пост</a>
+                <p>{{ post.content[:150] }}{% if post.content|length > 150 %}…{% endif %}</p>
+                <div class="post-meta">{{ post.posted.strftime('%d.%m.%Y %H:%M') }} · {% if post.user %}<a href="{{ url_for('users.public_profile', username=post.user.username) }}">{{ post.user.username }}</a>{% else %}Не призначено{% endif %}</div>
+                <div class="mt-2">{{ post.likes|length }} вподобань · {{ post.comments|length }} коментарів</div>
+                <a class="btn btn-outline-primary mt-3" href="{{ url_for('posts.detail_post', post_id=post.id) }}">Переглянути</a>
             </div>
         </article>
-        {% else %}
-        <div class="empty-posts"><h2>Поки що постів немає</h2><p>Створіть першу публікацію.</p></div>
-        {% endfor %}
+        {% else %}<div class="empty-posts"><h2>Публікацій не знайдено</h2></div>{% endfor %}
     </div>
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">{% for page in pagination.iter_pages() %}{% if page %}<a class="btn btn-sm {% if page == pagination.page %}btn-primary{% else %}btn-outline-primary{% endif %} me-1" href="{{ url_for('posts.all_posts', page=page, q=term) }}">{{ page }}</a>{% else %}…{% endif %}{% endfor %}</nav>
+    {% endif %}
 </section>
 {% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Стрічка публікацій{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">{% endblock %}
+{% block content %}
+<section class="social-page feed-page">
+  <div class="social-page-heading feed-heading"><div><span class="eyebrow">Ваш простір</span><h1>Стрічка публікацій</h1><p>Нові дописи від вас і користувачів, на яких ви підписані.</p></div><a class="btn btn-primary" href="{{ url_for('posts.create_post') }}">＋ Створити публікацію</a></div>
+  <div class="feed-list">
+  {% for post in posts %}
+  <article class="feed-post-card"><div class="feed-post-author"><div class="user-avatar">{% if post.user %}{{ post.user.username[:1]|upper }}{% else %}?{% endif %}</div><div><strong>{% if post.user %}<a href="{{ url_for('users.public_profile', username=post.user.username) }}">{{ post.user.username }}</a>{% else %}Невідомий автор{% endif %}</strong><small>{{ post.posted.strftime('%d.%m.%Y · %H:%M') }}</small></div><span class="post-category">{{ post.category.value }}</span></div><h2><a href="{{ url_for('posts.detail_post', post_id=post.id) }}">{{ post.title }}</a></h2><p class="feed-post-text">{{ post.content[:280] }}{% if post.content|length > 280 %}…{% endif %}</p><div class="feed-post-footer"><span>♥ {{ post.likes|length }} вподобань</span><span>Коментарі: {{ post.comments|length }}</span><a href="{{ url_for('posts.detail_post', post_id=post.id) }}">Відкрити публікацію →</a></div></article>
+  {% else %}<div class="social-empty"><div class="empty-icon">✦</div><h3>Стрічка поки порожня</h3><p>Знайдіть користувачів і підпишіться на них або створіть першу публікацію.</p><a class="btn btn-primary mt-3" href="{{ url_for('posts.social_search') }}">Знайти користувачів</a></div>{% endfor %}
+  </div>
+  {% if pagination.pages > 1 %}<nav class="pagination-wrap">{% for page in pagination.iter_pages() %}{% if page %}<a class="page-link-custom {% if page == pagination.page %}active{% endif %}" href="{{ url_for('posts.social_feed', page=page) }}">{{ page }}</a>{% else %}<span class="page-gap">…</span>{% endif %}{% endfor %}</nav>{% endif %}
+</section>
+{% endblock %}

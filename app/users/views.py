@@ -10,6 +10,8 @@ from flask_login import (
 from app import db, bcrypt
 from app.users import users_bp
 from app.users.models import User
+from app.posts.models import Follow, Post
+from sqlalchemy import func
 from app.users.forms import RegistrationForm
 
 
@@ -225,3 +227,39 @@ def change_theme(theme):
 
     flash("Кольорову схему успішно змінено!", "success")
     return response
+
+
+@users_bp.route("/member/<username>")
+def public_profile(username):
+    member = db.session.scalar(db.select(User).where(User.username == username))
+    if member is None:
+        from flask import abort
+        abort(404)
+    page = request.args.get("page", 1, type=int)
+    posts_page = db.paginate(
+        db.select(Post).where(Post.user_id == member.id, Post.is_active.is_(True)).order_by(Post.posted.desc()),
+        page=page, per_page=5, error_out=False
+    )
+    posts_count = db.session.scalar(
+        db.select(func.count(Post.id)).where(Post.user_id == member.id, Post.is_active.is_(True))
+    ) or 0
+    followers_count = db.session.scalar(
+        db.select(func.count(Follow.id)).where(Follow.followed_id == member.id)
+    ) or 0
+    following_count = db.session.scalar(
+        db.select(func.count(Follow.id)).where(Follow.follower_id == member.id)
+    ) or 0
+    is_following = False
+    if current_user.is_authenticated and current_user.id != member.id:
+        is_following = db.session.scalar(db.select(Follow.id).where(
+            Follow.follower_id == current_user.id,
+            Follow.followed_id == member.id
+        )) is not None
+    return render_template(
+        "users/public_profile.html", member=member,
+        posts=posts_page.items, pagination=posts_page,
+        posts_count=posts_count,
+        followers_count=followers_count,
+        following_count=following_count,
+        is_following=is_following
+    )
